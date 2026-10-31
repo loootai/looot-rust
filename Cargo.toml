@@ -1,0 +1,37 @@
+[package]
+name = "looot"
+version = "0.1.0"
+edition = "2021"
+description = "Official Rust SDK for the looot API: one token for search, inspect and paid runs across data providers."
+license = "MIT"
+repository = "https://github.com/loootai/looot-rust"
+homepage = "https://looot.ai"
+documentation = "https://docs.rs/looot"
+readme = "README.md"
+keywords = ["looot", "api", "sdk", "enrichment", "data"]
+categories = ["api-bindings", "web-programming::http-client"]
+include = ["src/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[features]
+default = []
+# A blocking client (`looot::blocking::Looot`) that runs the async client on its own runtime.
+blocking = ["tokio/rt"]
+
+[dependencies]
+reqwest = { version = "=0.12.9", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "=1.0.215", features = ["derive"] }
+serde_json = "=1.0.133"
+tokio = { version = "=1.41.1", features = ["time"] }
+uuid = { version = "=1.11.0", features = ["v4"] }
+percent-encoding = "=2.3.1"
+
+[dev-dependencies]
+wiremock = "=0.6.2"
+tokio = { version = "=1.41.1", features = ["macros", "rt-multi-thread", "time"] }
+
+[[test]]
+name = "blocking"
+required-features = ["blocking"]
+
+[[example]]
+name = "quickstart"
