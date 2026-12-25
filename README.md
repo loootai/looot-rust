@@ -2,14 +2,14 @@
 
 [![License](https://img.shields.io/github/license/loootai/looot-rust)](LICENSE) [![Docs](https://img.shields.io/badge/docs-docs.looot.ai-12A06A)](https://docs.looot.ai)
 
-The official Rust client for the [looot](https://looot.ai) API. One token reaches every data
-provider in the looot catalog: find and verify emails, enrich companies, pull SERP results,
-scrape pages and more. You pay per run from one prepaid balance.
+The official Rust client for the [looot](https://looot.ai) API. One token reaches the
+looot catalog: find and verify emails, enrich companies, pull SERP results, scrape pages and
+more. Some providers need your own account or are coming soon: read `access` on a search row.
+You pay per run from one prepaid balance.
 
 Async on `reqwest` with rustls. A blocking client sits behind the `blocking` feature.
 
-> Status: public, MIT. The crates.io name `looot` is free and the first release is not
-> published yet. Install from GitHub until then.
+> Status: not on crates.io yet. Install from GitHub until the first release.
 
 ## Install
 
@@ -132,6 +132,10 @@ Every non-2xx answer, a missing token, a network error and a timeout is a `Looot
 | `retry_after_seconds` | body `retryAfterSeconds`, else `retry-after` |
 | `top_up` | on a 402: `checkout_url` and `dashboard_url`. `err.top_up_url()` picks one |
 | `body` | the decoded body |
+
+A paid run whose answer this version cannot read is an `Err` with code `invalid_response`. The run
+may already be charged: read `runId` from `err.body` and call `get_run`, or send the same
+idempotency key again. A new key pays twice.
 
 ## Paying for runs
 

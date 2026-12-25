@@ -1,6 +1,7 @@
 //! Response models. Every struct keeps unknown keys in `extra`, because the gateway adds fields
 //! over time. Only the fields the SDK contract lists are typed.
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
@@ -128,6 +129,16 @@ where
     T: Default + Deserialize<'de>,
 {
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/// Reads a value of an unexpected type as `None`. Used on the small fields of a run, so a changed
+/// type there never turns a run that was already paid for into an `Err`.
+fn lenient<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    Ok(serde_json::from_value(Value::deserialize(deserializer)?).ok())
 }
 
 // ---------- catalog ----------
@@ -385,12 +396,15 @@ pub struct Run {
     pub result: Option<Value>,
     pub normalized: Option<Value>,
     /// USD.
+    #[serde(deserialize_with = "lenient")]
     pub estimated_cost: Option<f64>,
     /// USD. `None` until settled.
+    #[serde(deserialize_with = "lenient")]
     pub actual_cost: Option<f64>,
     pub pricing: Option<Value>,
     pub reservation_id: Option<String>,
     pub error: Option<RunError>,
+    #[serde(deserialize_with = "lenient")]
     pub replayed: Option<bool>,
     pub requested_job: Option<RequestedJob>,
     pub route: Option<Route>,
@@ -436,9 +450,11 @@ pub struct RunError {
     /// `provider`, `gateway` or `customer`.
     pub whose_error: Option<String>,
     /// True when the same request with a new idempotency key may succeed later.
+    #[serde(deserialize_with = "lenient")]
     pub retryable: Option<bool>,
     /// One sentence on what to do next. Show it to the user as is.
     pub retry_hint: Option<String>,
+    #[serde(deserialize_with = "lenient")]
     pub provider_status: Option<u16>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -465,7 +481,9 @@ pub struct RequestedJob {
 pub struct Route {
     pub served_by: Option<String>,
     pub outcome: Option<RunOutcome>,
+    #[serde(deserialize_with = "lenient")]
     pub charged_usd: Option<f64>,
+    #[serde(deserialize_with = "lenient")]
     pub capped: Option<bool>,
     #[serde(deserialize_with = "nullable")]
     pub attempts: Vec<RouteAttempt>,
@@ -480,13 +498,17 @@ pub struct Route {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RouteAttempt {
+    #[serde(deserialize_with = "lenient")]
     pub n: Option<u32>,
     pub endpoint_id: Option<String>,
     pub provider: Option<String>,
     pub outcome: Option<RunOutcome>,
     pub status: Option<RunStatus>,
+    #[serde(deserialize_with = "lenient")]
     pub charged_usd: Option<f64>,
+    #[serde(deserialize_with = "lenient")]
     pub billed: Option<bool>,
+    #[serde(deserialize_with = "lenient")]
     pub ms: Option<f64>,
     pub reason: Option<Value>,
     pub verdict: Option<Value>,
