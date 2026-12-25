@@ -48,4 +48,4 @@ Actions with no stored token.
 token from crates.io over OIDC and runs `cargo publish`. docs.rs builds the docs on its own.
 
 After the first release, change the install block in `README.md` from the git dependency to
-`looot = "0.1"`.
+`looot = "0.1"` and remove the "Status: not on crates.io yet" line above it.

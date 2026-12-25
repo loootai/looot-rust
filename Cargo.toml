@@ -10,7 +10,7 @@ documentation = "https://docs.rs/looot"
 readme = "README.md"
 keywords = ["looot", "api", "sdk", "enrichment", "data"]
 categories = ["api-bindings", "web-programming::http-client"]
-include = ["src/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["src/**", "examples/**", "tests/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [features]
 default = []

@@ -404,7 +404,15 @@ impl Looot {
             None => (path, None),
         };
         let response = self
-            .execute(Method::GET, &path, query.as_deref(), &Query::new(), None, Auth::Token)
+            .execute(
+                Method::GET,
+                &path,
+                query.as_deref(),
+                &Query::new(),
+                None,
+                Auth::Token,
+                "*/*",
+            )
             .await?;
         response
             .bytes()
@@ -474,7 +482,9 @@ impl Looot {
         auth: Auth,
     ) -> Result<T, LoootError> {
         let method_name = method.as_str().to_string();
-        let response = self.execute(method, &path, None, &query, body, auth).await?;
+        let response = self
+            .execute(method, &path, None, &query, body, auth, "application/json")
+            .await?;
         let status = response.status().as_u16();
         let text = response
             .text()
@@ -493,6 +503,7 @@ impl Looot {
     }
 
     /// Sends one request with retries and returns the 2xx response, or the error.
+    #[allow(clippy::too_many_arguments)]
     async fn execute(
         &self,
         method: Method,
@@ -501,6 +512,7 @@ impl Looot {
         query: &Query,
         body: Option<&Value>,
         auth: Auth,
+        accept: &'static str,
     ) -> Result<reqwest::Response, LoootError> {
         let token = match auth {
             Auth::Public => None,
@@ -519,7 +531,7 @@ impl Looot {
                 }
             },
         };
-        let headers = self.headers(token, body.is_some())?;
+        let headers = self.headers(token, body.is_some(), accept)?;
         let mut url = format!("{}{}", self.base_url, path);
         if let Some(raw) = raw_query {
             url.push('?');
@@ -566,9 +578,9 @@ impl Looot {
         }
     }
 
-    fn headers(&self, token: Option<&str>, has_body: bool) -> Result<HeaderMap, LoootError> {
+    fn headers(&self, token: Option<&str>, has_body: bool, accept: &'static str) -> Result<HeaderMap, LoootError> {
         let mut headers = HeaderMap::new();
-        headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
+        headers.insert(ACCEPT, HeaderValue::from_static(accept));
         if has_body {
             headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
         }

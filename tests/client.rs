@@ -649,6 +649,7 @@ async fn download_media_returns_bytes_with_token() {
     Mock::given(method("GET"))
         .and(path("/v1/runs/run_1/media"))
         .and(query_param("sig", "abc"))
+        .and(header("accept", "*/*"))
         .and(header("authorization", format!("Bearer {TOKEN}").as_str()))
         .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![1u8, 2, 3]))
         .mount(&server)
@@ -914,6 +915,36 @@ fn token_never_shows_in_debug() {
     assert!(!text.contains(TOKEN), "{text}");
     assert!(text.contains("<redacted>"));
     assert_eq!(looot.base_url(), DEFAULT_BASE_URL);
+}
+
+#[tokio::test]
+async fn a_paid_run_with_changed_field_types_still_decodes() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/runs"))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({
+            "runId": "run_1", "status": "failed", "actualCost": "0.0019", "replayed": "no",
+            "error": { "code": "provider_error", "retryable": "yes", "providerStatus": 70000 },
+            "route": { "chargedUsd": 0.0019, "capped": 0, "attempts": [{ "n": "1", "billed": 1, "ms": 380, "provider": "x" }] }
+        })))
+        .mount(&server)
+        .await;
+    let run = client(&server)
+        .run_job(JobRunRequest::new("a.b", json!({})))
+        .await
+        .unwrap();
+    assert_eq!(run.run_id, "run_1");
+    assert_eq!((run.actual_cost, run.replayed), (None, None));
+    let error = run.error.as_ref().unwrap();
+    assert_eq!(
+        (error.code.as_str(), error.retryable, error.provider_status),
+        ("provider_error", None, None)
+    );
+    let route = run.route.as_ref().unwrap();
+    assert_eq!((route.charged_usd, route.capped), (Some(0.0019), None));
+    let attempt = &route.attempts[0];
+    assert_eq!((attempt.n, attempt.billed, attempt.ms), (None, None, Some(380.0)));
+    assert_eq!(attempt.provider.as_deref(), Some("x"));
 }
 
 #[test]
